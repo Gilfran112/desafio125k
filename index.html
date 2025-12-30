@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio 125k - Rastreador de Poupança</title>
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --secondary: #27ae60;
+            --bg: #f4f7f6;
+            --text: #333;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 { margin-bottom: 10px; }
+        
+        .dashboard {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+        }
+
+        .stat-box {
+            text-align: center;
+            margin: 10px;
+        }
+
+        .stat-label { font-size: 0.9em; color: #666; }
+        .stat-value { font-size: 1.5em; font-weight: bold; color: var(--secondary); }
+        .stat-value.total { color: #333; }
+
+        .progress-container {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            margin-top: 10px;
+            height: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+            text-align: center;
+            line-height: 20px;
+            color: white;
+            font-size: 12px;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 10px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .grid-item {
+            background-color: var(--card-bg);
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .grid-item:hover { transform: translateY(-2px); border-color: var(--primary); }
+
+        .grid-item.checked {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--secondary);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        /* Botão de Reset */
+        .reset-btn {
+            margin-top: 40px;
+            padding: 10px 20px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>💰 Desafio 125k</h1>
+    
+    <div class="dashboard">
+        <div class="stat-box">
+            <div class="stat-label">Total Pago</div>
+            <div class="stat-value" id="savedDisplay">R$ 0,00</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Faltam</div>
+            <div class="stat-value total" id="remainingDisplay">R$ 125.250,00</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Progresso</div>
+            <div class="stat-value" id="percentDisplay">0%</div>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+    </div>
+
+    <div class="grid-container" id="grid">
+        </div>
+
+    <button class="reset-btn" onclick="resetProgress()">Reiniciar Tudo</button>
+
+    <script>
+        const totalItems = 500;
+        const goalAmount = 125250;
+        const grid = document.getElementById('grid');
+        const savedDisplay = document.getElementById('savedDisplay');
+        const remainingDisplay = document.getElementById('remainingDisplay');
+        const percentDisplay = document.getElementById('percentDisplay');
+        const progressBar = document.getElementById('progressBar');
+
+        // Carregar dados salvos ou iniciar array vazio
+        let savedItems = JSON.parse(localStorage.getItem('desafio125k_items')) || [];
+
+        function init() {
+            grid.innerHTML = '';
+            // Gerar números de 1 a 500
+            for (let i = 1; i <= totalItems; i++) {
+                const item = document.createElement('div');
+                item.classList.add('grid-item');
+                item.textContent = i;
+                
+                if (savedItems.includes(i)) {
+                    item.classList.add('checked');
+                }
+
+                item.onclick = () => toggleItem(i, item);
+                grid.appendChild(item);
+            }
+            updateDashboard();
+        }
+
+        function toggleItem(number, element) {
+            if (savedItems.includes(number)) {
+                // Remover se já existe
+                savedItems = savedItems.filter(n => n !== number);
+                element.classList.remove('checked');
+            } else {
+                // Adicionar
+                savedItems.push(number);
+                element.classList.add('checked');
+            }
+            saveData();
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            // Calcular total somando os números salvos
+            const currentTotal = savedItems.reduce((acc, curr) => acc + curr, 0);
+            const remaining = goalAmount - currentTotal;
+            const percentage = (currentTotal / goalAmount) * 100;
+
+            // Formatar Moeda
+            const formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            savedDisplay.textContent = formatter.format(currentTotal);
+            remainingDisplay.textContent = formatter.format(remaining);
+            percentDisplay.textContent = percentage.toFixed(1) + '%';
+            
+            progressBar.style.width = percentage + '%';
+            progressBar.textContent = percentage > 5 ? percentage.toFixed(0) + '%' : '';
+        }
+
+        function saveData() {
+            localStorage.setItem('desafio125k_items', JSON.stringify(savedItems));
+        }
+
+        function resetProgress() {
+            if(confirm("Tem certeza que deseja apagar todo o seu progresso?")) {
+                savedItems = [];
+                saveData();
+                init();
+            }
+        }
+
+        // Iniciar
+        init();
+    </script>
+</body>
+</html>
